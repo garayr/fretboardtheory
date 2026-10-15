@@ -2,8 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fretboard Theory</title>
+<!-- Home-screen web app (iPad / iPhone): opens full screen with no Safari UI -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fretboard">
+<meta name="application-name" content="Fretboard">
+<meta name="theme-color" content="#F2ECDD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1512" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;600;700&family=Manrope:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
   :root{
@@ -33,6 +44,11 @@
     --font-display:'Bitter', Georgia, 'Times New Roman', serif;
     --font-body:'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono:'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    /* Safe-area insets (notch, rounded corners, home indicator) for full-screen web-app mode. */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
@@ -95,16 +111,34 @@
     *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
   }
   html,body{margin:0;padding:0;}
+  html{
+    background:var(--bg);
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
   body{
     background:var(--bg);
     color:var(--ink);
     font-family:var(--font-body);
     -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    min-height:100dvh;
+    /* No rubber-band bounce revealing blank space when running full screen. */
+    overscroll-behavior-y:none;
+  }
+  /* Touch: no 300ms double-tap-zoom delay on controls, no grey tap flash,
+     and no accidental text-selection callouts when tapping buttons quickly. */
+  button, [role="button"], .jump-cell{
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
   }
   .app{
-    max-width:1080px;
+    max-width:1320px;
     margin:0 auto;
-    padding: 0 20px 56px;
+    padding: 0 max(20px, var(--safe-right)) calc(56px + var(--safe-bottom)) max(20px, var(--safe-left));
   }
   a{color:var(--accent-strong);}
 
@@ -112,7 +146,7 @@
   .topbar{
     position:sticky; top:0; z-index:20;
     display:flex; align-items:center; gap:16px;
-    padding:14px 0;
+    padding:calc(14px + var(--safe-top)) 0 14px;
     background:linear-gradient(var(--bg) 82%, transparent);
     margin-bottom:8px;
   }
@@ -132,6 +166,7 @@
   .tabs{
     display:flex; gap:4px; background:var(--surface-2); padding:4px;
     border-radius:12px; flex:1; min-width:0; overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
   }
   .tab{
     appearance:none; border:none; background:transparent; color:var(--ink-dim);
@@ -139,7 +174,6 @@
     padding:9px 14px; border-radius:9px; cursor:pointer; white-space:nowrap;
     transition:background 0.15s ease, color 0.15s ease;
   }
-  .tab:hover{color:var(--ink);}
   .tab.active{background:var(--surface); color:var(--accent-strong); box-shadow:var(--shadow);}
   .tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 
@@ -155,18 +189,17 @@
     cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center;
     transition:background 0.15s ease, transform 0.1s ease;
   }
-  .icon-btn:hover{background:var(--surface-2);}
   .icon-btn:active{transform:scale(0.94);}
   .icon-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .icon-btn[aria-pressed="false"]{opacity:0.5;}
 
   @media (max-width: 640px){
-    .topbar{flex-wrap:wrap; row-gap:10px; justify-content:space-between; padding:10px 0;}
+    .topbar{flex-wrap:wrap; row-gap:10px; justify-content:space-between; padding:calc(10px + var(--safe-top)) 0 10px;}
     .tabs{order:3; flex-basis:100%; flex-wrap:wrap; overflow-x:visible;}
     .tab{flex:1 1 auto; text-align:center; padding:7px 10px; font-size:0.8rem;}
 
     /* Compact spacing so the app fits with less scrolling on a phone / home-screen PWA. */
-    .app{padding:0 14px 36px;}
+    .app{padding:0 max(14px, var(--safe-right)) calc(36px + var(--safe-bottom)) max(14px, var(--safe-left));}
     .intro{margin:0 0 14px; font-size:0.92rem; line-height:1.45;}
     .card{padding:14px;}
     .grid-2{gap:12px; margin-bottom:14px;}
@@ -207,17 +240,18 @@
   /* ---------- Circle of fifths ---------- */
   .cof-wrap{display:flex; flex-direction:column; align-items:center; gap:14px;}
   .cof-wrap svg{width:100%; max-width:280px; height:auto;}
+  .wedge{-webkit-tap-highlight-color:transparent;}
   .wedge path{
     fill:var(--surface-2); stroke:var(--bg); stroke-width:2;
     cursor:pointer; transition:fill 0.15s ease;
   }
-  .wedge:hover path{fill:var(--line);}
   .wedge.selected path{fill:var(--accent);}
   .wedge text{
     font-family:var(--font-mono); font-weight:600; font-size:12.5px;
     fill:var(--ink); pointer-events:none; transition:fill 0.15s ease;
   }
   .wedge.selected text{fill:var(--accent-ink);}
+  .wedge:focus{outline:none;}
   .wedge:focus-visible path{outline:none; stroke:var(--accent-strong); stroke-width:3;}
   .cof-center{
     font-family:var(--font-mono); font-size:11px; fill:var(--ink-dim); text-anchor:middle;
@@ -255,7 +289,7 @@
   .label-toggle{flex-shrink:0;}
   .legend-item{display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--ink-dim);}
   .legend-dot{width:11px; height:11px; border-radius:50%; display:inline-block;}
-  .fb-scroll{overflow-x:auto; padding-bottom:6px;}
+  .fb-scroll{overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;}
   .fb-scroll svg{display:block;}
   .btn{
     appearance:none; border:none; cursor:pointer; font-family:var(--font-body);
@@ -264,11 +298,9 @@
     transition:transform 0.1s ease, background 0.15s ease;
     display:inline-flex; align-items:center; gap:8px;
   }
-  .btn:hover{background:var(--accent-strong);}
   .btn:active{transform:scale(0.97);}
   .btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
   .btn.secondary{background:var(--surface-2); color:var(--ink);}
-  .btn.secondary:hover{background:var(--line);}
   .btn.secondary.active-drone{background:var(--accent); color:var(--accent-ink);}
   .btn:disabled{opacity:0.5; cursor:not-allowed;}
 
@@ -280,7 +312,6 @@
     color:var(--ink); font-family:var(--font-mono); font-weight:600; font-size:0.9rem;
     padding:10px 0; border-radius:9px; cursor:pointer; transition:all 0.12s ease;
   }
-  .pitch-btn:hover{border-color:var(--accent);}
   .pitch-btn.active{background:var(--root-note); color:var(--root-ink); border-color:var(--root-note);}
   .pitch-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .pitch-btn.correct{background:var(--good); color:var(--good-ink); border-color:var(--good);}
@@ -317,7 +348,7 @@
 
   /* ---------- Quiz ---------- */
   .quiz-top{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
-  .quiz-stats{display:flex; gap:18px; font-family:var(--font-mono); font-size:0.82rem; color:var(--ink-dim);}
+  .quiz-stats{display:flex; flex-wrap:wrap; gap:18px; font-family:var(--font-mono); font-size:0.82rem; color:var(--ink-dim);}
   .quiz-stats b{color:var(--ink); font-weight:700;}
   .quiz-prompt{margin-bottom:18px;}
   .quiz-prompt .lead{color:var(--ink-dim); font-family:var(--font-mono); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; margin:0 0 8px;}
@@ -329,7 +360,6 @@
     color:var(--ink); font-family:var(--font-body); font-weight:600; font-size:0.92rem;
     padding:13px 15px; border-radius:11px; cursor:pointer; transition:all 0.12s ease;
   }
-  .answer-btn:hover:not(:disabled){border-color:var(--accent);}
   .answer-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .answer-btn.correct{background:var(--good); color:var(--good-ink); border-color:var(--good);}
   .answer-btn.incorrect{background:var(--bad); color:var(--bad-ink); border-color:var(--bad);}
@@ -345,7 +375,7 @@
   footer.foot code{font-family:var(--font-mono); background:var(--surface-2); padding:2px 6px; border-radius:5px;}
 
   /* ---------- Scales table ---------- */
-  .table-scroll{overflow-x:auto;}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
   .scale-table{width:100%; border-collapse:collapse; font-size:0.88rem;}
   .scale-table th{
     text-align:left; font-family:var(--font-mono); font-size:0.7rem; font-weight:600;
@@ -354,10 +384,8 @@
   }
   .scale-table td{padding:11px 14px; border-bottom:1px solid var(--line); white-space:nowrap;}
   .scale-table tbody tr:last-child td{border-bottom:none;}
-  .scale-table tbody tr:hover td{background:var(--surface-2);}
   .scale-table .key-cell{font-family:var(--font-display); font-weight:700;}
   .scale-table .jump-cell{cursor:pointer; transition:color 0.12s ease;}
-  .scale-table .jump-cell:hover{color:var(--accent-strong); text-decoration:underline;}
   .scale-table .sig-cell{color:var(--ink-dim); font-family:var(--font-mono); font-size:0.8rem;}
   .scale-table .notes-cell{font-family:var(--font-mono); letter-spacing:0.03em;}
   .scale-table .notes-cell .tonic{color:var(--root-note); font-weight:700;}
@@ -365,7 +393,7 @@
   .icon-btn.small{width:28px; height:28px; font-size:0.72rem;}
 
   /* ---------- CAGED progressions ---------- */
-  .chords-row{display:flex; gap:14px; overflow-x:auto; padding-bottom:6px;}
+  .chords-row{display:flex; gap:14px; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch;}
   .chord-card{
     flex:0 0 auto; min-width:118px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
@@ -379,6 +407,41 @@
   .sr-only{
     position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
     clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+
+  /* ---------- Hover: mouse/trackpad only ----------
+     On a touchscreen, :hover "sticks" to whatever you last tapped, which made
+     tapped-but-unselected buttons and circle wedges look selected. Keeping
+     hover styles behind (hover:hover) means they still work with a mouse or
+     an iPad trackpad, but never linger after a finger tap. */
+  @media (hover: hover){
+    .tab:hover{color:var(--ink);}
+    .icon-btn:hover{background:var(--surface-2);}
+    .wedge:hover path{fill:var(--line);}
+    .wedge.selected:hover path{fill:var(--accent);}
+    .btn:hover{background:var(--accent-strong);}
+    .btn.secondary:hover{background:var(--line);}
+    .btn.secondary.active-drone:hover{background:var(--accent-strong);}
+    .pitch-btn:hover{border-color:var(--accent);}
+    .answer-btn:hover:not(:disabled){border-color:var(--accent);}
+    .scale-table tbody tr:hover td{background:var(--surface-2);}
+    .scale-table .jump-cell:hover{color:var(--accent-strong); text-decoration:underline;}
+  }
+
+  /* ---------- Touch: bigger targets + press feedback ---------- */
+  @media (pointer: coarse){
+    .icon-btn{width:44px; height:44px; font-size:1.1rem;}
+    .icon-btn.small{width:36px; height:36px; font-size:0.8rem;}
+    .tab{padding:11px 15px;}
+    .mode-toggle button{padding:10px 16px;}
+    .pitch-btn{padding:12px 0;}
+    .btn{padding:12px 20px;}
+    .pitch-btn:active:not(:disabled),
+    .interval-btn:active,
+    .mode-btn:active,
+    .answer-btn:active:not(:disabled),
+    .mode-toggle button:active,
+    .tab:active{transform:scale(0.96);}
   }
 </style>
 </head>
@@ -408,11 +471,11 @@
     <!-- KEYS PANEL -->
     <section id="panel-keys" class="panel active" aria-labelledby="keys-h">
       <h1 id="keys-h">Keys &amp; key signatures</h1>
-      <p class="intro">Click a point on the wheel to jump to that key. Keys that sit next to each other share every note but one, so neighbours on the wheel sound closely related.</p>
+      <p class="intro">Tap a point on the wheel to jump to that key. Keys that sit next to each other share every note but one, so neighbours on the wheel sound closely related.</p>
 
       <div class="grid-2">
         <div class="card cof-wrap">
-          <svg id="cofSvg" viewBox="0 0 280 280" role="group" aria-label="Circle of fifths, click a key"></svg>
+          <svg id="cofSvg" viewBox="0 0 280 280" role="group" aria-label="Circle of fifths, tap a key"></svg>
           <div class="mode-toggle" role="group" aria-label="Scale type">
             <button type="button" data-scaletype="major" class="active">Major</button>
             <button type="button" data-scaletype="minor">Relative minor</button>
@@ -447,7 +510,7 @@
     <!-- SCALES PANEL -->
     <section id="panel-scales" class="panel" aria-labelledby="scales-h">
       <h1 id="scales-h">Every scale, every key</h1>
-      <p class="intro">All twelve major keys at a glance, each paired with the relative natural minor that shares its key signature. Click a key name to see it on the fretboard, or press ▶ to hear it.</p>
+      <p class="intro">All twelve major keys at a glance, each paired with the relative natural minor that shares its key signature. Tap a key name to see it on the fretboard, or press ▶ to hear it.</p>
 
       <div class="card">
         <div class="table-scroll">
@@ -1033,6 +1096,11 @@
   }
 
   /* ================= Audio: plucked-string synth ================= */
+  // On iPhone/iPad, Web Audio is normally silenced by the Ring/Silent switch
+  // (or Silent mode). Declaring this as "playback" audio — like a music app —
+  // lets the notes play regardless. Supported in Safari 16.4+; ignored elsewhere.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+
   var audioCtx = null;
   var soundOn = true;
   try { soundOn = localStorage.getItem('ft_sound') !== 'off'; } catch(e){}
@@ -1050,7 +1118,8 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    // iOS also uses 'interrupted' (e.g. after the app was backgrounded).
+    if (audioCtx.state !== 'running') audioCtx.resume();
     return audioCtx;
   }
 
@@ -2862,7 +2931,7 @@
   function refreshHandBtn(){
     handBtn.textContent = leftHanded ? 'L' : 'R';
     handBtn.setAttribute('aria-pressed', leftHanded ? 'true' : 'false');
-    handBtn.title = leftHanded ? 'Left-handed view (click for right-handed)' : 'Right-handed view (click for left-handed)';
+    handBtn.title = leftHanded ? 'Left-handed view (tap for right-handed)' : 'Right-handed view (tap for left-handed)';
   }
   refreshHandBtn();
   handBtn.addEventListener('click', function(){
@@ -2872,16 +2941,36 @@
     applyHandedness();
   });
 
+  /* ================= Home-screen / full-screen niceties ================= */
+  // Keep the status-bar / browser-chrome colour in step with the in-app theme
+  // toggle (the <meta theme-color> tags only follow the system setting).
+  function syncThemeColor(){
+    var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){ m.setAttribute('content', bg); });
+  }
+  syncThemeColor();
+  themeBtn.addEventListener('click', syncThemeColor);
+  if (window.matchMedia){
+    var darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSchemeChange = function(){ syncThemeColor(); };
+    if (darkMq.addEventListener) darkMq.addEventListener('change', onSchemeChange);
+    else if (darkMq.addListener) darkMq.addListener(onSchemeChange);
+  }
+
+  // When the app comes back to the foreground, iOS may have suspended audio;
+  // wake it so the first tap afterwards plays straight away.
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running'){
+      try { audioCtx.resume(); } catch(e){}
+    }
+  });
+
   /* ================= Init ================= */
   drawCircleOfFifths();
   renderKeyDetail();
   buildScalesTable();
   updateStatsUI();
   nextQuestion();
-
-  window.addEventListener('resize', function(){
-    // re-render fretboards on theme-affecting resize is unnecessary; SVGs are responsive via viewBox.
-  });
 
 })();
 </script>
