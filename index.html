@@ -312,6 +312,7 @@
     color:var(--ink); font-family:var(--font-mono); font-weight:600; font-size:0.9rem;
     padding:10px 0; border-radius:9px; cursor:pointer; transition:all 0.12s ease;
   }
+  .pitch-btn.dual{font-size:0.74rem; letter-spacing:-0.03em;}
   .pitch-btn.active{background:var(--root-note); color:var(--root-ink); border-color:var(--root-note);}
   .pitch-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .pitch-btn.correct{background:var(--good); color:var(--good-ink); border-color:var(--good);}
@@ -946,7 +947,7 @@
       blurb:'The open C shape — root on the A string, barred up the neck for other keys.'},
     {name:'A', rootPc:9, frets:[null, 0, 2, 2, 2, 0],
       minorThirdStrings:[4], seventhString:3, seventhMethod:'flattenRoot',
-      blurb:'The open A shape — root on the A string, all three top strings fretted together.'},
+      blurb:'The open A shape — root on the A string, with the D, G and B strings fretted together.'},
     {name:'G', rootPc:7, frets:[3, 2, 0, 0, 0, 3],
       minorThirdStrings:[1, 4], seventhString:5, seventhMethod:'flattenRoot',
       blurb:'The open G shape — root on the low E string, spanning all six strings.'},
@@ -1065,7 +1066,7 @@
 
   function mod12(n){ return ((n % 12) + 12) % 12; }
   function noteName(pc, preferFlat){ return (preferFlat ? FLAT_NAMES : SHARP_NAMES)[mod12(pc)]; }
-  function prettyAcc(a){ return a.replace('#','♯').replace('b','♭'); }
+  function prettyAcc(a){ return a.replace(/#/g,'♯').replace(/b/g,'♭'); }
 
   // ---- Diatonically-correct interval spelling ----
   // Given a root note spelled as a letter name (with an optional single # or b,
@@ -1101,6 +1102,39 @@
   // instead of the chromatic lookup's D# F F# G# A# B C#.
   function spellScaleNotes(tonicSpelling, steps){
     return steps.map(function(s, i){ return spellIntervalNote(tonicSpelling, s, i); });
+  }
+
+  // ---- Choosing a root spelling ----
+  // Each black-key root has two names. For a given chord or scale, use whichever
+  // name needs fewer sharps/flats (E-flat major, not D-sharp major; C-sharp minor,
+  // not D-flat minor). On a tie the first name listed here wins.
+  var ROOT_SPELLINGS = [['C'],['Db','C#'],['D'],['Eb','D#'],['E'],['F'],['F#','Gb'],['G'],['Ab','G#'],['A'],['Bb','A#'],['B']];
+  // Spells every note of a chord/scale from its formula: the degree number fixes the
+  // letter (any 3rd is two letters up), so C minor is C E-flat G, never C D-sharp G.
+  // `item` is any {steps, formula} entry. Pass rootSpelling to force the root's name.
+  // Returns display-ready names in formula order; index 0 is the root.
+  function spellNotes(rootPc, item, rootSpelling){
+    var best = null, bestCount = Infinity;
+    (rootSpelling ? [rootSpelling] : ROOT_SPELLINGS[mod12(rootPc)]).forEach(function(root){
+      var notes = item.steps.map(function(semi, i){
+        return spellIntervalNote(root, semi, parseInt(item.formula[i].replace(/\D/g, ''), 10) - 1);
+      });
+      var count = notes.join('').replace(/[A-G]/g, '').length;
+      if (count < bestCount){ best = notes; bestCount = count; }
+    });
+    return best.map(prettyAcc);
+  }
+  function spellIntervalPair(rootPc, iv){
+    return spellNotes(rootPc, {steps:[0, iv.semi], formula:['1', String(iv.steps + 1)]});
+  }
+  // Both names of a black key ("C♯/D♭"), for places with no key or chord to decide.
+  function dualName(pc){
+    var s = noteName(pc, false), f = noteName(pc, true);
+    return prettyAcc(s === f ? s : s + '/' + f);
+  }
+  function setRootButton(btn, pc){
+    btn.className = 'pitch-btn' + (dualName(pc).length > 1 ? ' dual' : '');
+    btn.textContent = dualName(pc);
   }
 
   /* ================= Audio: plucked-string synth ================= */
@@ -1434,7 +1468,7 @@
       var text = document.createElementNS(ns,'text');
       text.setAttribute('x', lx); text.setAttribute('y', ly + 4);
       text.setAttribute('text-anchor','middle');
-      text.textContent = KEY_DATA[i].name.replace('#','♯');
+      text.textContent = prettyAcc(KEY_DATA[i].name);
       g.appendChild(text);
       (function(idx){
         g.addEventListener('click', function(){ selectKey(idx); });
@@ -1475,11 +1509,11 @@
     var key = KEY_DATA[selectedKeyIdx];
     var preferFlat = key.type === 'flat';
     if (scaleType === 'major'){
-      return {tonicPc: key.pc, steps: MAJOR_STEPS, preferFlat: preferFlat, tonicSpelling: key.name, label: key.name.replace('#','♯').replace('b','♭') + ' major'};
+      return {tonicPc: key.pc, steps: MAJOR_STEPS, preferFlat: preferFlat, tonicSpelling: key.name, label: prettyAcc(key.name) + ' major'};
     }
     // relative minor shares the same key signature / pitch classes, tonic is a minor 3rd below
     var minorPc = mod12(key.pc - 3);
-    return {tonicPc: minorPc, steps: MINOR_STEPS, preferFlat: preferFlat, tonicSpelling: key.relMinor, label: noteName(minorPc, preferFlat) + ' minor'};
+    return {tonicPc: minorPc, steps: MINOR_STEPS, preferFlat: preferFlat, tonicSpelling: key.relMinor, label: prettyAcc(key.relMinor) + ' minor'};
   }
 
   function renderKeyDetail(){
@@ -1501,7 +1535,7 @@
         row.appendChild(c);
       });
     }
-    document.getElementById('relMinor').textContent = key.relMinor.replace('#','♯') + ' minor';
+    document.getElementById('relMinor').textContent = prettyAcc(key.relMinor) + ' minor';
     var scalePcs = info.steps.map(function(s){ return mod12(info.tonicPc + s); });
     var scaleSpelled = spellScaleNotes(info.tonicSpelling, info.steps);
     document.getElementById('scaleNotes').textContent = scaleSpelled.map(prettyAcc).join(' ');
@@ -1511,7 +1545,7 @@
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
       var deg = scalePcs.indexOf(pc);
       if (deg === -1) return null;
-      var label = showIntervals ? scaleFormula[deg] : noteName(pc, info.preferFlat);
+      var label = showIntervals ? scaleFormula[deg] : prettyAcc(scaleSpelled[deg]);
       return {type: deg === 0 ? 'root' : 'scale', label: label};
     });
   }
@@ -1562,8 +1596,8 @@
 
       var tdKey = document.createElement('td');
       tdKey.className = 'key-cell jump-cell';
-      tdKey.textContent = key.name.replace('#','♯') + ' major';
-      tdKey.title = 'View ' + key.name.replace('#','♯') + ' major on the Keys tab';
+      tdKey.textContent = prettyAcc(key.name) + ' major';
+      tdKey.title = 'View ' + prettyAcc(key.name) + ' major on the Keys tab';
       tdKey.addEventListener('click', function(){ jumpToKeysView(keyIdx, 'major'); });
       tr.appendChild(tdKey);
 
@@ -1579,8 +1613,8 @@
 
       var tdRel = document.createElement('td');
       tdRel.className = 'jump-cell';
-      tdRel.textContent = key.relMinor.replace('#','♯') + ' minor';
-      tdRel.title = 'View ' + key.relMinor.replace('#','♯') + ' minor on the Keys tab';
+      tdRel.textContent = prettyAcc(key.relMinor) + ' minor';
+      tdRel.title = 'View ' + prettyAcc(key.relMinor) + ' minor on the Keys tab';
       tdRel.addEventListener('click', function(){ jumpToKeysView(keyIdx, 'minor'); });
       tr.appendChild(tdRel);
 
@@ -1593,7 +1627,7 @@
       var playBtn = document.createElement('button');
       playBtn.type = 'button';
       playBtn.className = 'icon-btn small';
-      playBtn.title = 'Play ' + key.name.replace('#','♯') + ' major scale';
+      playBtn.title = 'Play ' + prettyAcc(key.name) + ' major scale';
       playBtn.textContent = '▶';
       playBtn.addEventListener('click', function(){
         var startMidi = 48 + key.pc;
@@ -1616,7 +1650,7 @@
   for (var mrPc = 0; mrPc < 12; mrPc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ modeRootPc = pcVal; renderModePickers(); renderModeView(); });
       modeRootGrid.appendChild(b);
     })(mrPc);
@@ -1643,8 +1677,9 @@
   function renderModeView(){
     var mode = MODE_ENTRIES[modeIdx];
     var pcs = mode.steps.map(function(s){ return mod12(modeRootPc + s); });
+    var spelled = spellNotes(modeRootPc, mode);
 
-    document.getElementById('modeName').textContent = noteName(modeRootPc, false).replace('#','♯') + ' ' + mode.name;
+    document.getElementById('modeName').textContent = spelled[0] + ' ' + mode.name;
     document.getElementById('modeSub').textContent = mode.blurb;
 
     var row = document.getElementById('modeFormulaRow');
@@ -1653,13 +1688,13 @@
       var c = document.createElement('span'); c.className = 'chip'; c.textContent = deg;
       row.appendChild(c);
     });
-    document.getElementById('modeNotes').textContent = pcs.map(function(pc){ return noteName(pc, false).replace('#','♯'); }).join(' ');
+    document.getElementById('modeNotes').textContent = spelled.join(' ');
 
     renderMarkers(fbModes, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
       var deg = pcs.indexOf(pc);
       if (deg === -1) return null;
-      var label = showIntervals ? mode.formula[deg] : noteName(pc, false).replace('#','♯');
+      var label = showIntervals ? mode.formula[deg] : spelled[deg];
       return {type: deg === 0 ? 'root' : 'scale', label: label};
     });
 
@@ -1695,7 +1730,7 @@
   for (var trPc = 0; trPc < 12; trPc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ triadRootPc = pcVal; renderTriadPickers(); renderTriadView(); });
       triadRootGrid.appendChild(b);
     })(trPc);
@@ -1719,8 +1754,9 @@
   function renderTriadView(){
     var triad = TRIADS[triadQualityIdx];
     var pcs = triad.steps.map(function(s){ return mod12(triadRootPc + s); });
+    var spelled = spellNotes(triadRootPc, triad);
 
-    document.getElementById('triadName').textContent = noteName(triadRootPc, false).replace('#','♯') + ' ' + triad.name;
+    document.getElementById('triadName').textContent = spelled[0] + ' ' + triad.name;
     document.getElementById('triadSub').textContent = triad.blurb;
     document.getElementById('triadMiddleLegend').textContent = triad.middle;
 
@@ -1730,14 +1766,14 @@
       var c = document.createElement('span'); c.className = 'chip'; c.textContent = deg;
       row.appendChild(c);
     });
-    document.getElementById('triadNotes').textContent = pcs.map(function(pc){ return noteName(pc, false).replace('#','♯'); }).join(' ');
+    document.getElementById('triadNotes').textContent = spelled.join(' ');
 
     renderMarkers(fbTriads, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
       var deg = pcs.indexOf(pc);
       if (deg === -1) return null;
       var type = deg === 0 ? 'root' : (deg === 1 ? 'interval' : 'scale');
-      var label = showIntervals ? triad.formula[deg] : noteName(pc, false).replace('#','♯');
+      var label = showIntervals ? triad.formula[deg] : spelled[deg];
       return {type: type, label: label};
     });
   }
@@ -1763,7 +1799,7 @@
   for (var svPc = 0; svPc < 12; svPc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ seventhRootPc = pcVal; renderSeventhPickers(); renderSeventhView(); });
       seventhRootGrid.appendChild(b);
     })(svPc);
@@ -1787,8 +1823,9 @@
   function renderSeventhView(){
     var chord = SEVENTH_CHORDS[seventhQualityIdx];
     var pcs = chord.steps.map(function(s){ return mod12(seventhRootPc + s); });
+    var spelled = spellNotes(seventhRootPc, chord);
 
-    document.getElementById('seventhName').textContent = noteName(seventhRootPc, false).replace('#','♯') + ' ' + chord.name;
+    document.getElementById('seventhName').textContent = spelled[0] + ' ' + chord.name;
     document.getElementById('seventhSub').textContent = chord.blurb;
 
     var row = document.getElementById('seventhFormulaRow');
@@ -1797,14 +1834,14 @@
       var c = document.createElement('span'); c.className = 'chip'; c.textContent = deg;
       row.appendChild(c);
     });
-    document.getElementById('seventhNotes').textContent = pcs.map(function(pc){ return noteName(pc, false).replace('#','♯'); }).join(' ');
+    document.getElementById('seventhNotes').textContent = spelled.join(' ');
 
     renderMarkers(fbSevenths, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
       var deg = pcs.indexOf(pc);
       if (deg === -1) return null;
       var type = deg === 0 ? 'root' : (deg === 1 ? 'interval' : (deg === 2 ? 'scale' : 'seventh'));
-      var label = showIntervals ? chord.formula[deg] : noteName(pc, false).replace('#','♯');
+      var label = showIntervals ? chord.formula[deg] : spelled[deg];
       return {type: type, label: label};
     });
   }
@@ -1831,7 +1868,7 @@
   for (var cgPc = 0; cgPc < 12; cgPc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ cagedRootPc = pcVal; renderCagedPickers(); renderCagedView(); });
       cagedRootGrid.appendChild(b);
     })(cgPc);
@@ -1897,7 +1934,8 @@
     var shape = CAGED_SHAPES[cagedShapeIdx];
     var quality = CAGED_QUALITIES[cagedQualityIdx];
 
-    document.getElementById('cagedName').textContent = noteName(cagedRootPc, false).replace('#','♯') + ' ' + quality.name + ' — ' + shape.name + ' shape';
+    var spelled = spellNotes(cagedRootPc, quality);
+    document.getElementById('cagedName').textContent = spelled[0] + ' ' + quality.name + ' — ' + shape.name + ' shape';
     document.getElementById('cagedSub').textContent = shape.blurb;
 
     var row = document.getElementById('cagedFormulaRow');
@@ -1906,7 +1944,7 @@
       var c = document.createElement('span'); c.className = 'chip'; c.textContent = deg;
       row.appendChild(c);
     });
-    document.getElementById('cagedNotes').textContent = quality.steps.map(function(s){ return noteName(mod12(cagedRootPc + s), false).replace('#','♯'); }).join(' ');
+    document.getElementById('cagedNotes').textContent = spelled.join(' ');
 
     var frets = computeCagedFrets(shape, quality, cagedRootPc);
     var mutedNames = [];
@@ -1939,7 +1977,7 @@
       var offset = mod12(pc - cagedRootPc);
       var info = CAGED_DEGREE_INFO[offset];
       if (!info) return null;
-      var label = showIntervals ? info.label : noteName(pc, false).replace('#','♯');
+      var label = showIntervals ? info.label : spelled[quality.steps.indexOf(offset)];
       return {type: info.type, label: label};
     });
   }
@@ -1978,7 +2016,7 @@
   for (var prPc = 0; prPc < 12; prPc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ progRootPc = pcVal; renderProgPickers(); renderCagedProgression(); });
       progRootGrid.appendChild(b);
     })(prPc);
@@ -2028,7 +2066,7 @@
   // chord: strings left-to-right low E to high e, x/o above the nut for muted/open
   // strings, a position label ("5fr") when the shape isn't in open position, and dots
   // colored/labeled by scale-degree the same way the full fretboard views are.
-  function renderChordBox(svgEl, frets, rootPc){
+  function renderChordBox(svgEl, frets, rootPc, quality, spelled){
     var played = [];
     for (var i = 0; i < 6; i++){ if (frets[i] !== null) played.push(frets[i]); }
     var minF = played.length ? Math.min.apply(null, played) : 0;
@@ -2103,7 +2141,7 @@
         var dotInk = css.getPropertyValue(MARKER_INK_VAR[info.type] || '--root-ink').trim();
         svgEl.appendChild(el('circle', {cx:x2, cy:cy, r:7, fill:fill}));
         var td = el('text', {x:x2, y:cy+3, 'text-anchor':'middle', 'font-family':"'IBM Plex Mono', monospace", 'font-size':7.5, 'font-weight':700, fill:dotInk});
-        td.textContent = showIntervals ? info.label : noteName(pc, false).replace('#','♯');
+        td.textContent = showIntervals ? info.label : spelled[quality.steps.indexOf(offset)];
         svgEl.appendChild(td);
       }
     }
@@ -2113,7 +2151,9 @@
 
   function renderCagedProgression(){
     var prog = CAGED_PROGRESSIONS[progIdx];
-    document.getElementById('progName').textContent = noteName(progRootPc, false).replace('#','♯') + ' major — ' + prog.name;
+    // Chord roots are spelled from the key, so the V of F-sharp is C-sharp, not D-flat.
+    var keyScale = spellScaleNotes(ROOT_SPELLINGS[progRootPc][0], MAJOR_STEPS);
+    document.getElementById('progName').textContent = prettyAcc(keyScale[0]) + ' major — ' + prog.name;
     document.getElementById('progSub').textContent = prog.blurb;
 
     var row = document.getElementById('progChordsRow');
@@ -2135,7 +2175,8 @@
       roman.textContent = c.roman + (c.bars ? ' · bars ' + c.bars : '');
       var name = document.createElement('p');
       name.className = 'chord-card-name';
-      name.textContent = noteName(chordRootPc, false).replace('#','♯') + ' ' + quality.name;
+      var spelled = spellNotes(chordRootPc, quality, keyScale[MAJOR_STEPS.indexOf(c.degree)]);
+      name.textContent = spelled[0] + ' ' + quality.name;
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       var shapeLabel = document.createElement('p');
       shapeLabel.className = 'chord-card-shape';
@@ -2145,7 +2186,7 @@
       card.appendChild(svg);
       card.appendChild(shapeLabel);
       row.appendChild(card);
-      renderChordBox(svg, picked.frets, chordRootPc);
+      renderChordBox(svg, picked.frets, chordRootPc, quality, spelled);
 
       var notes = [];
       for (var s = 0; s < 6; s++){ if (picked.frets[s] !== null) notes.push(OPEN_MIDI[s] + picked.frets[s]); }
@@ -2200,7 +2241,7 @@
   for (var pc = 0; pc < 12; pc++){
     (function(pcVal){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pitch-btn'; b.textContent = noteName(pcVal, false).replace('#','♯');
+      b.type = 'button'; setRootButton(b, pcVal);
       b.addEventListener('click', function(){ rootPc = pcVal; renderIntervalPickers(); renderIntervalView(); });
       rootGrid.appendChild(b);
     })(pc);
@@ -2228,15 +2269,15 @@
   function renderIntervalView(){
     var targetPc = mod12(rootPc + intervalSemi);
     var iv = INTERVALS.filter(function(i){ return i.semi === intervalSemi; })[0];
+    var pair = spellIntervalPair(rootPc, iv);
     document.getElementById('intervalBig').textContent = iv.name + ' (' + iv.short + ')';
     document.getElementById('intervalSemis').textContent = intervalSemi + ' semitone' + (intervalSemi===1?'':'s') + ' — ' +
-      noteName(rootPc,false) + ' → ' + noteName(targetPc,false);
+      pair[0] + ' → ' + pair[1];
 
     renderMarkers(fbIntervals, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
-      if (pc === rootPc && pc === targetPc) return {type:'root', label: noteName(pc,false)};
-      if (pc === rootPc) return {type:'root', label: noteName(pc,false)};
-      if (pc === targetPc) return {type:'interval', label: noteName(pc,false)};
+      if (pc === rootPc) return {type:'root', label: pair[0]};
+      if (pc === targetPc) return {type:'interval', label: pair[1]};
       return null;
     });
   }
@@ -2448,7 +2489,7 @@
     }
   }
 
-  function drawQuizIntervalFretboard(rPc, tPc){
+  function drawQuizIntervalFretboard(rPc, tPc, pair){
     var visual = document.getElementById('quizVisual');
     visual.innerHTML = '';
     var fbWrap = document.createElement('div');
@@ -2459,8 +2500,8 @@
     var fb = buildFretboard(svg, 12, leftHanded);
     renderMarkers(fb, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
-      if (pc === rPc) return {type:'root', label: noteName(pc,false)};
-      if (pc === tPc) return {type:'interval', label: noteName(pc,false)};
+      if (pc === rPc) return {type:'root', label: pair[0]};
+      if (pc === tPc) return {type:'interval', label: pair[1]};
       return null;
     });
   }
@@ -2494,12 +2535,13 @@
       var rPc = Math.floor(Math.random()*12);
       var iv = pick(INTERVALS);
       var tPc = mod12(rPc + iv.semi);
+      var pair = spellIntervalPair(rPc, iv);
       document.getElementById('quizLead').textContent = 'Highlighted on the fretboard';
       document.getElementById('quizHeadline').textContent =
-        'Root ' + noteName(rPc,false).replace('#','♯') + ' → target ' + noteName(tPc,false).replace('#','♯') + '. What interval is this?';
+        'Root ' + pair[0] + ' → target ' + pair[1] + '. What interval is this?';
 
-      quizState.lastIntervalQuiz = { kind:'twoNote', rPc: rPc, tPc: tPc };
-      drawQuizIntervalFretboard(rPc, tPc);
+      quizState.lastIntervalQuiz = { kind:'twoNote', rPc: rPc, tPc: tPc, pair: pair };
+      drawQuizIntervalFretboard(rPc, tPc, pair);
 
       var playBtn = document.getElementById('quizPlayBtn');
       playBtn.hidden = false;
@@ -2508,7 +2550,7 @@
         pluck(rootMidi, 0, {gain:0.5}); pluck(targetMidi, 0.5, {gain:0.5});
       };
 
-      var distractors = shuffle(INTERVALS.filter(function(i){return i!==iv;})).slice(0,3);
+      var distractors = shuffle(INTERVALS.filter(function(i){return mod12(i.semi) !== mod12(iv.semi);})).slice(0,3);
       var options = shuffle([iv].concat(distractors));
       return {
         prompt: iv.name,
@@ -2527,7 +2569,7 @@
       // Spell the target note diatonically off the interval (e.g. a minor 2nd above C
       // is D-flat, not C-sharp) rather than guessing from the key's sharp/flat side.
       var markerLabel = spellIntervalNote(rootSpelling, iv2.semi, iv2.steps);
-      var keyLabel = rootSpelling.replace('#','♯').replace('b','♭');
+      var keyLabel = prettyAcc(rootSpelling);
       var qualityWord = isMinor ? 'minor' : 'major';
       var noteLabel = markerLabel.replace(/#/g,'♯').replace(/b/g,'♭');
 
@@ -2541,12 +2583,11 @@
       playBtn2.hidden = false;
       playBtn2.onclick = function(){
         var tonicMidi = 48 + tonicPc;
-        var targetMidi = 48 + targetPc;
-        if (targetMidi < tonicMidi) targetMidi += 12;
+        var targetMidi = tonicMidi + iv2.semi;
         pluck(tonicMidi, 0, {gain:0.5}); pluck(targetMidi, 0.5, {gain:0.5});
       };
 
-      var distractors2 = shuffle(INTERVALS.filter(function(i){return i!==iv2;})).slice(0,3);
+      var distractors2 = shuffle(INTERVALS.filter(function(i){return mod12(i.semi) !== mod12(iv2.semi);})).slice(0,3);
       var options2 = shuffle([iv2].concat(distractors2));
       return {
         prompt: iv2.name,
@@ -2555,7 +2596,7 @@
     }
   }
 
-  function drawQuizModeFretboard(rPc, pcs){
+  function drawQuizModeFretboard(pcs, spelled){
     var visual = document.getElementById('quizVisual');
     visual.innerHTML = '';
     var fbWrap = document.createElement('div');
@@ -2566,9 +2607,9 @@
     var fb = buildFretboard(svg, 20, leftHanded);
     renderMarkers(fb, function(stringIdx, fret){
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
-      if (pc === rPc) return {type:'root', label: noteName(pc,false)};
-      if (pcs.indexOf(pc) !== -1) return {type:'scale', label: noteName(pc,false)};
-      return null;
+      var deg = pcs.indexOf(pc);
+      if (deg === -1) return null;
+      return {type: deg === 0 ? 'root' : 'scale', label: spelled[deg]};
     });
   }
 
@@ -2576,12 +2617,13 @@
     var rPc = Math.floor(Math.random()*12);
     var mode = pick(MODE_ENTRIES);
     var pcs = mode.steps.map(function(s){ return mod12(rPc + s); });
+    var spelled = spellNotes(rPc, mode);
 
-    document.getElementById('quizLead').textContent = 'Root ' + noteName(rPc,false).replace('#','♯') + ' — highlighted on the fretboard';
+    document.getElementById('quizLead').textContent = 'Root ' + spelled[0] + ' — highlighted on the fretboard';
     document.getElementById('quizHeadline').textContent = 'Which scale or mode uses these notes?';
 
-    quizState.lastModeQuiz = { rPc: rPc, pcs: pcs };
-    drawQuizModeFretboard(rPc, pcs);
+    quizState.lastModeQuiz = { pcs: pcs, spelled: spelled };
+    drawQuizModeFretboard(pcs, spelled);
 
     var playBtn = document.getElementById('quizPlayBtn');
     playBtn.hidden = false;
@@ -2636,8 +2678,8 @@
     var distractorPcs = shuffle(otherPcs).slice(0,3);
     var choicePcs = shuffle([pc].concat(distractorPcs));
     return {
-      prompt: noteName(pc,false).replace('#','♯'),
-      choices: choicePcs.map(function(p){ return {label: noteName(p,false).replace('#','♯'), correct: p === pc}; })
+      prompt: dualName(pc),
+      choices: choicePcs.map(function(p){ return {label: dualName(p), correct: p === pc}; })
     };
   }
 
@@ -2687,14 +2729,14 @@
       notes.forEach(function(m, idx){ pluck(m, idx * 0.09, {gain:0.42}); });
     };
 
-    var correctLabel = noteName(root, false).replace('#','♯') + ' ' + quality.name;
+    var correctLabel = spellNotes(root, quality)[0] + ' ' + quality.name;
     var distractors = [];
     var guard = 0;
     while (distractors.length < 3 && guard < 100){
       guard++;
       var dRoot = Math.floor(Math.random()*12);
       var dQuality = pick(CAGED_QUALITIES);
-      var dLabel = noteName(dRoot, false).replace('#','♯') + ' ' + dQuality.name;
+      var dLabel = spellNotes(dRoot, dQuality)[0] + ' ' + dQuality.name;
       if (dLabel === correctLabel || distractors.indexOf(dLabel) !== -1) continue;
       distractors.push(dLabel);
     }
@@ -2922,11 +2964,11 @@
       if (liq.kind === 'single'){
         drawQuizIntervalSingleFretboard(liq.stringIdx, liq.fret, liq.label);
       } else {
-        drawQuizIntervalFretboard(liq.rPc, liq.tPc);
+        drawQuizIntervalFretboard(liq.rPc, liq.tPc, liq.pair);
       }
     }
     if (quizState.lastTopic === 'modes' && quizState.lastModeQuiz){
-      drawQuizModeFretboard(quizState.lastModeQuiz.rPc, quizState.lastModeQuiz.pcs);
+      drawQuizModeFretboard(quizState.lastModeQuiz.pcs, quizState.lastModeQuiz.spelled);
     }
     if (quizState.lastTopic === 'fretboard' && quizState.lastFretboardQuiz){
       drawQuizFretboardNote(quizState.lastFretboardQuiz.stringIdx, quizState.lastFretboardQuiz.fret);
