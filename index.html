@@ -464,7 +464,7 @@
     <div class="topbar-right">
       <button id="handToggle" class="icon-btn" type="button" aria-pressed="false" title="Switch to left-handed view">R</button>
       <button id="soundToggle" class="icon-btn" type="button" aria-pressed="true" title="Toggle sound">🔊</button>
-      <button id="themeToggle" class="icon-btn" type="button" title="Theme: matching system">🌓</button>
+      <button id="themeToggle" class="icon-btn" type="button" title="Light or dark colours">☀️</button>
     </div>
   </header>
 
@@ -1255,6 +1255,22 @@
 
   /* ================= Fretboard renderer ================= */
   // frets: how many frets (0..frets) to draw. flip: true mirrors the neck left-right for a left-handed view.
+  // Boards wider than the screen scroll sideways. Open them at the nut (fret 1), which is
+  // on the right in the left-handed view. A board on a hidden tab waits until it is shown.
+  var nutWatch = window.ResizeObserver ? new ResizeObserver(function(entries){
+    entries.forEach(function(e){ if (e.target.clientWidth) placeAtNut(e.target); });
+  }) : null;
+  function placeAtNut(scroll){
+    scroll.scrollLeft = scroll.dataset.nut === 'right' ? scroll.scrollWidth : 0;
+    if (nutWatch) nutWatch.unobserve(scroll);
+  }
+  function startAtNut(scroll, flip){
+    if (!scroll) return;
+    scroll.dataset.nut = flip ? 'right' : 'left';
+    if (scroll.clientWidth) placeAtNut(scroll);
+    else if (nutWatch) nutWatch.observe(scroll);
+  }
+
   function buildFretboard(svgEl, frets, flip){
     frets = frets || FRETS;
     var FRET_W = 58, PAD_L = 42, PAD_R = 26, STR_GAP = 25, PAD_T = 20, PAD_B = 30;
@@ -1328,6 +1344,7 @@
 
     var markerGroup = el('g', {'data-role':'markers'});
     svgEl.appendChild(markerGroup);
+    startAtNut(svgEl.closest('.fb-scroll'), flip);
 
     return {
       width: width, height: height, PAD_L: PAD_L, FRET_W: FRET_W, STR_GAP: STR_GAP, PAD_T: PAD_T,
@@ -1409,27 +1426,25 @@
     if (soundOn) pluck(64, 0, {gain:0.4});
   });
 
-  /* ================= Theme toggle (Auto / Light / Dark) ================= */
-  var THEME_CYCLE = ['auto', 'light', 'dark'];
-  var THEME_ICON = {auto:'🌓', light:'☀️', dark:'🌙'};
-  var THEME_TITLE = {auto:'Theme: matching system', light:'Theme: light', dark:'Theme: dark'};
+  /* ================= Theme toggle (light / dark) ================= */
+  // Follows the phone or computer until the button is used, then remembers the choice.
   var theme = 'auto';
   try { theme = localStorage.getItem('ft_theme') || 'auto'; } catch(e){}
+  var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function isDark(){ return theme === 'dark' || (theme !== 'light' && !!systemDark && systemDark.matches); }
 
   var themeBtn = document.getElementById('themeToggle');
   function applyTheme(){
-    if (theme === 'auto'){
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', theme);
-    }
-    themeBtn.textContent = THEME_ICON[theme];
-    themeBtn.title = THEME_TITLE[theme];
+    if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+    else document.documentElement.removeAttribute('data-theme');
+    themeBtn.textContent = isDark() ? '🌙' : '☀️';
+    themeBtn.title = isDark() ? 'Dark colours (tap for light)' : 'Light colours (tap for dark)';
+    themeBtn.setAttribute('aria-label', themeBtn.title);
   }
   applyTheme();
+  if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', applyTheme);
   themeBtn.addEventListener('click', function(){
-    var idx = THEME_CYCLE.indexOf(theme);
-    theme = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    theme = isDark() ? 'light' : 'dark';
     try { localStorage.setItem('ft_theme', theme); } catch(e){}
     applyTheme();
   });
