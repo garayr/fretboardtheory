@@ -35,6 +35,8 @@
     --interval-ink:#F3EEFD;
     --seventh-note:#2E6C9E;
     --seventh-ink:#EAF4FB;
+    --ninth-note:#C2922A;
+    --ninth-ink:#241B0E;
     --good:#3E7A34;
     --good-ink:#EFFBEA;
     --bad:#B8392C;
@@ -69,6 +71,8 @@
       --interval-ink:#1D1730;
       --seventh-note:#6FB0E0;
       --seventh-ink:#0F2233;
+      --ninth-note:#E6C866;
+      --ninth-ink:#241B0E;
       --good:#7CC26A;
       --good-ink:#122010;
       --bad:#E2695C;
@@ -94,6 +98,8 @@
     --interval-ink:#1D1730;
     --seventh-note:#6FB0E0;
     --seventh-ink:#0F2233;
+    --ninth-note:#E6C866;
+    --ninth-ink:#241B0E;
     --good:#7CC26A;
     --good-ink:#122010;
     --bad:#E2695C;
@@ -622,7 +628,7 @@
     <!-- SEVENTHS PANEL -->
     <section id="panel-sevenths" class="panel" aria-labelledby="sevenths-h">
       <h1 id="sevenths-h">7th chords</h1>
-      <p class="intro">Major 7, minor 7, and dominant 7 — pick a root and a quality to see all four chord tones across the whole neck.</p>
+      <p class="intro">Major 7, minor 7, and dominant 7 — pick a root and a quality to see all four chord tones across the whole neck. With minor and dominant you can also change the 5th or add a 9th.</p>
 
       <div class="grid-2">
         <div class="card">
@@ -636,6 +642,21 @@
             <button type="button" data-seventhquality="1">Minor 7</button>
             <button type="button" data-seventhquality="2">Dominant 7</button>
           </div>
+          <div id="seventhVariants" hidden>
+            <p class="picker-label" style="margin-top:18px;">5th</p>
+            <div class="mode-toggle" role="group" aria-label="Change the 5th">
+              <button type="button" data-seventhfifth="0" aria-label="Normal 5th">5</button>
+              <button type="button" data-seventhfifth="-1" aria-label="Flat 5th">♭5</button>
+              <button type="button" data-seventhfifth="1" aria-label="Sharp 5th">♯5</button>
+            </div>
+            <p class="picker-label" style="margin-top:18px;">Add a 9th</p>
+            <div class="mode-toggle" role="group" aria-label="Add a 9th">
+              <button type="button" data-seventhninth="0">None</button>
+              <button type="button" data-seventhninth="-1" aria-label="Flat 9th">♭9</button>
+              <button type="button" data-seventhninth="1" aria-label="Sharp 9th">♯9</button>
+            </div>
+            <p class="key-sub" id="seventhNinthNote" style="margin:12px 0 0;" hidden>A ♯9 is the same note as the ♭3, which a minor chord already has.</p>
+          </div>
         </div>
       </div>
 
@@ -644,6 +665,7 @@
         <p class="key-sub" id="seventhSub">Root, major 3rd, perfect 5th, major 7th — lush and consonant.</p>
         <div class="accidental-row" id="seventhFormulaRow"></div>
         <div class="kv-row"><span class="kv-label">Notes</span><span class="kv-value" id="seventhNotes">C E G B</span></div>
+        <div class="kv-row"><span class="kv-label">Written as</span><span class="kv-value" id="seventhSymbol">Cmaj7</span></div>
       </div>
 
       <div class="card fb-card section-gap">
@@ -653,6 +675,7 @@
             <span class="legend-item"><span class="legend-dot" style="background:var(--interval-note)"></span>3rd</span>
             <span class="legend-item"><span class="legend-dot" style="background:var(--scale-note)"></span>5th</span>
             <span class="legend-item"><span class="legend-dot" style="background:var(--seventh-note)"></span>7th</span>
+            <span class="legend-item" id="seventhNinthLegend" hidden><span class="legend-dot" style="background:var(--ninth-note)"></span>9th</span>
           </div>
           <div class="mode-toggle label-toggle" role="group" aria-label="Fretboard labels">
             <button type="button" data-labelmode="notes" class="active">Notes</button>
@@ -1358,8 +1381,8 @@
 
   // Shared marker color lookups, used by renderMarkers (full fretboards) and
   // renderChordBox (compact chord-box diagrams for the CAGED progressions view).
-  var MARKER_COLOR_VAR = {root:'--root-note', scale:'--scale-note', interval:'--interval-note', seventh:'--seventh-note'};
-  var MARKER_INK_VAR = {root:'--root-ink', scale:'--scale-ink', interval:'--interval-ink', seventh:'--seventh-ink'};
+  var MARKER_COLOR_VAR = {root:'--root-note', scale:'--scale-note', interval:'--interval-note', seventh:'--seventh-note', ninth:'--ninth-note'};
+  var MARKER_INK_VAR = {root:'--root-ink', scale:'--scale-ink', interval:'--interval-ink', seventh:'--seventh-ink', ninth:'--ninth-ink'};
 
   function renderMarkers(fb, markerFn){
     fb.markerGroup.innerHTML = '';
@@ -1809,6 +1832,33 @@
   var fbSevenths = buildFretboard(document.getElementById('fbSevenths'), 20, leftHanded);
   var seventhRootPc = 0;    // C
   var seventhQualityIdx = 0; // major 7
+  var seventhFifth = 0, seventhNinth = 0; // -1 flat, 0 normal 5th or no 9th, 1 sharp (minor and dominant only)
+
+  // The chosen chord, with any changed 5th or added 9th.
+  function seventhChord(){
+    var base = SEVENTH_CHORDS[seventhQualityIdx], minor = seventhQualityIdx === 1, symbol = ['maj7', 'm7', '7'][seventhQualityIdx];
+    var fifth = seventhQualityIdx ? seventhFifth : 0, ninth = seventhQualityIdx && !(minor && seventhNinth === 1) ? seventhNinth : 0;
+    if (!fifth && !ninth) return {name: base.name, steps: base.steps, formula: base.formula, blurb: base.blurb, symbol: symbol};
+    var mark = function(x){ return x < 0 ? '♭' : '♯'; }, word = function(x){ return x < 0 ? 'lowered (♭)' : 'raised (♯)'; };
+    var steps = base.steps.slice(), formula = base.formula.slice(), extra = '';
+    if (fifth){ steps[2] += fifth; formula[2] = mark(fifth) + '5'; extra += formula[2]; }
+    if (ninth){ steps.push(14 + ninth); formula.push(mark(ninth) + '9'); extra += mark(ninth) + '9'; }
+    var parts = ['Root', minor ? 'minor 3rd' : 'major 3rd', fifth ? word(fifth) + ' 5th' : 'perfect 5th', 'minor 7th'];
+    if (ninth) parts.push(word(ninth) + ' 9th');
+    var feel = minor ? (fifth < 0 && !ninth ? 'also called half-diminished. Dark and unsettled, and the usual ii chord in a minor key.' :
+        fifth > 0 && !ninth ? 'a mellow chord with an unresolved edge.' : 'a dark, tense sound.') :
+      fifth && ninth ? 'an altered dominant: as much tension as you can get before resolving.' :
+      fifth > 0 ? 'also called an augmented 7th. A strong pull up to the next chord.' :
+      fifth < 0 ? 'a slippery, jazzy tension.' :
+      ninth > 0 ? 'the gritty “Hendrix chord”, with a major and a minor 3rd sound rubbing together.' : 'dark and dramatic, and very common going to a minor chord.';
+    return {name: base.name + ' ' + formula.slice(2).filter(function(f){ return /[59]/.test(f) && f !== '5'; }).join(' '), steps: steps, formula: formula, symbol: symbol + extra,
+      blurb: parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + ' — ' + feel};
+  }
+  [['fifth', function(v){ seventhFifth = v; }], ['ninth', function(v){ seventhNinth = v; }]].forEach(function(x){
+    document.querySelectorAll('[data-seventh' + x[0] + ']').forEach(function(btn){
+      btn.addEventListener('click', function(){ x[1](parseInt(btn.getAttribute('data-seventh' + x[0]), 10)); renderSeventhView(); });
+    });
+  });
 
   var seventhRootGrid = document.getElementById('seventhRootGrid');
   for (var svPc = 0; svPc < 12; svPc++){
@@ -1836,12 +1886,21 @@
   }
 
   function renderSeventhView(){
-    var chord = SEVENTH_CHORDS[seventhQualityIdx];
+    var chord = seventhChord();
     var pcs = chord.steps.map(function(s){ return mod12(seventhRootPc + s); });
     var spelled = spellNotes(seventhRootPc, chord);
 
     document.getElementById('seventhName').textContent = spelled[0] + ' ' + chord.name;
     document.getElementById('seventhSub').textContent = chord.blurb;
+    document.getElementById('seventhSymbol').textContent = spelled[0] + chord.symbol;
+    var minor = seventhQualityIdx === 1, ninth = minor && seventhNinth === 1 ? 0 : seventhNinth;
+    document.getElementById('seventhVariants').hidden = !seventhQualityIdx;
+    document.getElementById('seventhNinthNote').hidden = !minor;
+    document.getElementById('seventhNinthLegend').hidden = chord.steps.length < 5;
+    document.querySelectorAll('[data-seventhfifth]').forEach(function(b){ b.classList.toggle('active', parseInt(b.dataset.seventhfifth, 10) === seventhFifth); });
+    document.querySelectorAll('[data-seventhninth]').forEach(function(b){
+      var v = parseInt(b.dataset.seventhninth, 10); b.classList.toggle('active', v === ninth); b.disabled = minor && v === 1; b.style.opacity = b.disabled ? 0.4 : '';
+    });
 
     var row = document.getElementById('seventhFormulaRow');
     row.innerHTML = '';
@@ -1855,14 +1914,14 @@
       var pc = mod12(OPEN_MIDI[stringIdx] + fret);
       var deg = pcs.indexOf(pc);
       if (deg === -1) return null;
-      var type = deg === 0 ? 'root' : (deg === 1 ? 'interval' : (deg === 2 ? 'scale' : 'seventh'));
+      var type = deg === 0 ? 'root' : (deg === 1 ? 'interval' : (deg === 2 ? 'scale' : deg === 3 ? 'seventh' : 'ninth'));
       var label = showIntervals ? chord.formula[deg] : spelled[deg];
       return {type: type, label: label};
     });
   }
 
   document.getElementById('playSeventhBtn').addEventListener('click', function(){
-    var chord = SEVENTH_CHORDS[seventhQualityIdx];
+    var chord = seventhChord();
     var startMidi = 48 + seventhRootPc;
     var notes = chord.steps.map(function(s){ return startMidi + s; });
     notes.forEach(function(m, idx){ pluck(m, idx * 0.2, {gain:0.5}); });
